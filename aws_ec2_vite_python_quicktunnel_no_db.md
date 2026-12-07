@@ -1,19 +1,20 @@
-# Beginner Deployment Lab: Vite + FastAPI + Nginx + Cloudflare
+# Beginner Deployment Lab: Vite + FastAPI + Nginx + AWS CloudFront
 
 **Three lessons | AWS EC2 (Ubuntu) | No database | No domain**
 
-**Goal:** Make a JavaScript website and Python API accessible at a temporary HTTPS URL.
+**Goal:** Make a JavaScript website and Python API accessible at an HTTPS URL.
 
 ```text
-Browser → Cloudflare Quick Tunnel → Nginx (127.0.0.1:8080)
-                                          ├── /       → Vite-built frontend
-                                          └── /api/*  → FastAPI (127.0.0.1:8000)
+Browser → AWS CloudFront → Nginx (0.0.0.0:8080)
+                              ├── /       → Vite-built frontend
+                              └── /api/*  → FastAPI (127.0.0.1:8000)
 ```
 
 ## Instructor setup (before class)
 
 - Prepare an Ubuntu EC2 instance for each student or team; confirm that AWS Free Tier credits/limits are understood.
-- Preconfigure **AWS Systems Manager Session Manager** so students can open the EC2 terminal. Keep **all EC2 inbound security-group rules closed**; provide the outbound internet connectivity needed by AWS and Cloudflare.
+- Preconfigure **AWS Systems Manager Session Manager** so students can open the EC2 terminal.
+- In the EC2 instance's **Security Group → Inbound rules**, add **Custom TCP**, port `8080`, source `com.amazonaws.global.cloudfront.origin-facing` (so only CloudFront can reach Nginx). Keep all other inbound rules closed.
 - Provide a GitHub repository containing `frontend/` (Vite) and `backend/main.py` (FastAPI). Example backend and frontend code appear at the end.
 - Students do **not** configure IAM, SSH, databases, systemd application services, SSL certificates, or CDN cache rules.
 
@@ -162,18 +163,9 @@ uvicorn main:app --host 127.0.0.1 --port 8000
 
 ## Lesson 3 — Make the website public with AWS CloudFront
 
-**Concepts:** reverse proxy, HTTPS, CDN, security groups, public URL.
+**Concepts:** reverse proxy, HTTPS, CDN, public URL.
 
-### 1. Allow CloudFront to reach port 8080 (EC2 Security Group)
-
-1. Open **AWS Console → EC2 → Instances**, select your instance, go to the **Security** tab, and click your **Security Group**.
-2. Click **Edit inbound rules → Add rule**:
-   - **Type:** Custom TCP
-   - **Port range:** `8080`
-   - **Source:** Custom → type `cloudfront` and select `com.amazonaws.global.cloudfront.origin-facing`
-3. Click **Save rules**.
-
-### 2. Create a CloudFront Distribution
+### Create a CloudFront Distribution
 
 1. Open **AWS Console → CloudFront → Create distribution**.
 2. **Origin domain:** Paste your EC2 **Public IPv4 DNS** (e.g., `ec2-xx-xx-xx-xx.compute-1.amazonaws.com`).
