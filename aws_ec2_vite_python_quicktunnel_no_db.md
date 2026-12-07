@@ -1,30 +1,5 @@
-# Beginner Deployment Lab: Vite + FastAPI + Nginx + AWS CloudFront
-
-**Three lessons | AWS EC2 (Ubuntu) | No database | No domain**
-
-**Goal:** Make a JavaScript website and Python API accessible at an HTTPS URL.
-
-```text
-Browser → AWS CloudFront → Nginx (0.0.0.0:8080)
-                              ├── /       → Vite-built frontend
-                              └── /api/*  → FastAPI (127.0.0.1:8000)
-```
-
-## Instructor setup (before class)
-
-- Prepare an Ubuntu EC2 instance for each student or team; confirm that AWS Free Tier credits/limits are understood.
-- Preconfigure **AWS Systems Manager Session Manager** so students can open the EC2 terminal.
-- In the EC2 instance's **Security Group → Inbound rules**, add **Custom TCP**, port `8080`, source `com.amazonaws.global.cloudfront.origin-facing` (so only CloudFront can reach Nginx). Keep all other inbound rules closed.
-- Provide a GitHub repository containing `frontend/` (Vite) and `backend/main.py` (FastAPI). Example backend and frontend code appear at the end.
-- Students do **not** configure IAM, SSH, databases, systemd application services, SSL certificates, or CDN cache rules.
-
-**Assumption:** Commands below use the Linux user `ubuntu` and the project path `/srv/class-app/project`. Replace the GitHub repository URL with the real one.
-
----
-
+`com.amazonaws.global.cloudfront.origin-facing` 
 ## Lesson 1 — Put the frontend on EC2
-
-**Concepts:** cloud server, Git clone, build, static files, Nginx.
 
 ### 1. Connect
 
