@@ -75,7 +75,7 @@ Paste:
 
 ```nginx
 server {
-    listen 127.0.0.1:8080 default_server;
+    listen 8080 default_server;
     server_name _;
 
     root /var/www/class-app;
@@ -126,7 +126,7 @@ Replace the configuration with:
 
 ```nginx
 server {
-    listen 127.0.0.1:8080 default_server;
+    listen 8080 default_server;
     server_name _;
 
     root /var/www/class-app;
@@ -160,85 +160,41 @@ uvicorn main:app --host 127.0.0.1 --port 8000
 
 ---
 
-## Lesson 3 — Make the website public with Cloudflare
+## Lesson 3 — Make the website public with AWS CloudFront
 
-**Concepts:** localhost vs. internet, HTTPS, tunnel, public URL.
+**Concepts:** reverse proxy, HTTPS, CDN, security groups, public URL.
 
-Leave FastAPI running in **Terminal 1**. Open **another Session Manager session** as **Terminal 2**.
+### 1. Allow CloudFront to reach port 8080 (EC2 Security Group)
 
-### 1. Install Cloudflare's connector
+1. Open **AWS Console → EC2 → Instances**, select your instance, go to the **Security** tab, and click your **Security Group**.
+2. Click **Edit inbound rules → Add rule**:
+   - **Type:** Custom TCP
+   - **Port range:** `8080`
+   - **Source:** Custom → type `cloudfront` and select `com.amazonaws.global.cloudfront.origin-facing`
+3. Click **Save rules**.
 
-```bash
-sudo -iu ubuntu
-curl -fL "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-$(dpkg --print-architecture).deb" -o /tmp/cloudflared.deb
-sudo apt install -y /tmp/cloudflared.deb
-```
+### 2. Create a CloudFront Distribution
 
-### 2. Start a free Quick Tunnel — keep Terminal 2 open
+1. Open **AWS Console → CloudFront → Create distribution**.
+2. **Origin domain:** Paste your EC2 **Public IPv4 DNS** (e.g., `ec2-xx-xx-xx-xx.compute-1.amazonaws.com`).
+3. **Protocol:** `HTTP only` → **HTTP port:** `8080`.
+4. **Viewer protocol policy:** `Redirect HTTP to HTTPS`.
+5. **Allowed HTTP methods:** `GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE`.
+6. **Cache policy:** `CachingDisabled` (so `/api/` responses aren't cached).
+7. Click **Create distribution** and wait ~2–5 minutes for it to deploy.
 
-```bash
-cloudflared tunnel --url http://127.0.0.1:8080
-```
+Open the **Distribution domain name** (`https://dxxxxxxxxxxxxx.cloudfront.net`) in your browser. The page should load; `/api/hello` should return JSON. A frontend button can also call `fetch('/api/hello')`.
 
-Cloudflare prints an address resembling:
-
-```text
-https://random-words.trycloudflare.com
-```
-
-Open **that URL** in your browser. The page should load; `/api/hello` should return JSON. A frontend button can also call `fetch('/api/hello')`.
-
-**Important:** No Cloudflare account or domain is needed. The temporary URL may change, and the tunnel stops when its terminal session ends. Quick Tunnels are for demonstrations, **not** permanent hosting. Anyone with the URL can visit, so don't use private student data.
 
 ---
-
-## Optional: minimal starter code for the teacher's GitHub repository
-
-File: `backend/main.py`
-
-```python
-from fastapi import FastAPI
-
-app = FastAPI()
-
-@app.get('/api/hello')
-def hello():
-    return {'message': 'Hello from FastAPI on EC2!'}
-```
-
-For a Vite **vanilla JavaScript** starter, this example can be used in `frontend/src/main.js`:
-
-```javascript
-document.querySelector('#app').innerHTML = `
-  <h1>My EC2 website</h1>
-  <button id="say-hello">Ask the Python backend</button>
-  <p id="answer"></p>
-`;
-
-document.querySelector('#say-hello').addEventListener('click', async () => {
-  const response = await fetch('/api/hello');
-  const data = await response.json();
-  document.querySelector('#answer').textContent = data.message;
-});
-```
-
-To create the Vite starter *before the class*, on your own computer:
-
-```bash
-npm create vite@latest frontend -- --template vanilla
-cd frontend
-npm install
-```
-
 Add the `backend/main.py` file beside `frontend/`, commit both folders to GitHub, and give students the repository URL.
 
 ---
 
 ## After the lesson
 
-- Stop FastAPI with `Ctrl+C` in Terminal 1 and Cloudflare with `Ctrl+C` in Terminal 2.
-- The site is no longer publicly accessible when the tunnel is stopped.
-- **Instructor:** Terminate unused EC2 instances and check AWS billing; Free Tier eligibility does not mean unlimited free use.
+- Stop FastAPI with `Ctrl+C` in Terminal 1 (unless running as a systemd service).
+- **Instructor:** Terminate unused EC2 instances, delete unused CloudFront distributions, and check AWS billing; Free Tier eligibility does not mean unlimited free use.
 - Next topics (not part of this first lab): permanent services, authentication, Django deployment, databases, full CDN caching rules, and production security.
 
-**References:** [Vite build](https://vite.dev/guide/build) · [FastAPI](https://fastapi.tiangolo.com/tutorial/first-steps/) · [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) · [cloudflared installation](https://developers.cloudflare.com/tunnel/downloads/)
+**References:** [Vite build](https://vite.dev/guide/build) · [FastAPI](https://fastapi.tiangolo.com/tutorial/first-steps/) · [AWS CloudFront](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html)
